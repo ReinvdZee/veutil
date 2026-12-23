@@ -30,6 +30,7 @@ class VE_QITEM_EXPORT VeQuickItem : public QObject {
 	Q_PROPERTY(double max READ getMax NOTIFY maxChanged WRITE setMax)
 	Q_PROPERTY(double defaultMin READ getDefaultMin NOTIFY defaultMinChanged)
 	Q_PROPERTY(double defaultMax READ getDefaultMax NOTIFY defaultMaxChanged)
+	Q_PROPERTY(QVariantMap properties READ getProperties NOTIFY propertiesChanged)
 	Q_PROPERTY(QString text READ getText NOTIFY textChanged WRITE setText)
 	Q_PROPERTY(QString uid READ getUid NOTIFY uidChanged WRITE setUid)
 	Q_PROPERTY(QVariant value READ getValue NOTIFY valueChanged WRITE setValueProperty)
@@ -130,6 +131,9 @@ public:
 		return max.isValid() ? max.toDouble() : mInvalidMin;
 	}
 
+	// Read-only metadata from the producer, such as {"Lockable": 1}
+	QVariantMap getProperties() { return mItem ? mItem->itemProperty("properties").toMap() : QVariantMap(); }
+
 	Q_INVOKABLE QString getText(bool force = false);
 	void setText(const QString &text);
 	QString getUid() { return mItem ? mItem->uniqueId() : QString(); }
@@ -171,6 +175,7 @@ signals:
 	void defaultMinChanged();
 	void maxChanged();
 	void defaultMaxChanged();
+	void propertiesChanged();
 	void seenChanged();
 	void sensitiveChanged();
 
@@ -204,6 +209,8 @@ protected slots:
 			emit defaultMaxChanged();
 		} else if (QLatin1String(name) == "defaultValue") {
 			emit defaultChanged();
+		} else if (QLatin1String(name) == "properties") {
+			emit propertiesChanged();
 		}
 	}
 
@@ -258,6 +265,7 @@ private:
 		connect(mItem, &VeQItem::dynamicPropertyChanged, this, &VeQuickItem::onDynamicPropertyChanged);
 		connect(mItem, &VeQItem::setValueResult, this, &VeQuickItem::setValueResult);
 		connect(mItem, &VeQItem::sensitiveChanged, this, &VeQuickItem::sensitiveChanged);
+		emit propertiesChanged();
 
 		if (mIsSetting) {
 			emit minChanged();

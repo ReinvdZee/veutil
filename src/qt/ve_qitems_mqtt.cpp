@@ -906,7 +906,7 @@ void VeQItemMqttProducer::parseMessage(const QString &path, const QByteArray &me
 		Q_EMIT nullMessageReceived(path);
 		item->produceValue(QVariant(), VeQItem::Offline);
 	} else {
-		QVariant min, max, def, value;
+		QVariant min, max, def, properties, value;
 
 		// The Qt json parser turns any double which can be represented as an integer
 		// into an integer. That causes problems when trying to set a value back, since
@@ -922,6 +922,8 @@ void VeQItemMqttProducer::parseMessage(const QString &path, const QByteArray &me
 					min = nlohmannToQVariant(j["min"]);
 					max = nlohmannToQVariant(j["max"]);
 					def = nlohmannToQVariant(j["default"]);
+					if (j.contains("properties"))
+						properties = QJsonDocument::fromJson(QByteArray::fromStdString(j["properties"].dump())).toVariant();
 				}
 			} catch (...) {
 				ok = false;
@@ -939,6 +941,7 @@ void VeQItemMqttProducer::parseMessage(const QString &path, const QByteArray &me
 					min = obj.value("min").toVariant();
 					max = obj.value("max").toVariant();
 					def = obj.value("default").toVariant();
+					properties = obj.value("properties").toVariant();
 				} else {
 					value = obj.toVariantMap();
 				}
@@ -955,6 +958,9 @@ void VeQItemMqttProducer::parseMessage(const QString &path, const QByteArray &me
 
 		if (!def.isNull() && def.isValid())
 			item->itemProduceProperty("default", def);
+
+		if (!properties.isNull() && properties.isValid())
+			item->itemProduceProperty("properties", properties);
 
 		item->produceValue(value.isNull() ? QVariant() : value, // work around QJsonValue always using std::nullptr_t even for literal null values.
 				VeQItem::Synchronized); // ensure the value is marked as "seen".
